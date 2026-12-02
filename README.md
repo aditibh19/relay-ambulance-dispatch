@@ -76,14 +76,3 @@ Three integration tests cover competing dispatch attempts, priority and FIFO, ra
 
 The included benchmark result is from Redis 7.2.7 on loopback with 10,000 synthetic unit locations, 100 warmups and 1,000 sequential queries. Median **1.15 ms**, p95 **1.91 ms**, p99 **3.34 ms**, max **7.20 ms**. This measures a Redis client round trip for nearest-unit lookup. Queue scheduling, hospital scoring, Internet latency and display refresh are separate. The scheduler runs every three seconds.
 
-## GitHub, Render and Vercel
-
-Deployment configuration is included. No provider credentials or live deployment URL are bundled.
-
-1. Push the extracted project, including .github, to a GitHub repository. The workflow runs tests against Redis, builds the frontend and builds both Compose images.
-2. Import render.yaml as a Render Blueprint. It specifies a Docker API service and a persistent Key Value service on starter plans. Review provider pricing before provisioning. Set ADMIN_PASSWORD (12+ characters) and WEB_ORIGIN to your exact HTTPS frontend origin. JWT_SECRET is generated on Render. Check the API's /health for a Redis PONG.
-3. Create a Vercel project for the repository root. Set production VITE_API_URL to the HTTPS origin of the Render web service. vercel.json supplies the Vite build command and output directory. Set Render WEB_ORIGIN to the resulting stable Vercel origin. Redeploy if either origin changes. Initial deployments may be triggered from provider dashboards.
-4. In GitHub's production environment, configure RENDER_DEPLOY_HOOK, VERCEL_TOKEN, VERCEL_ORG_ID and VERCEL_PROJECT_ID. Set repository variable ENABLE_DEPLOY to true. Subsequent successful main-branch checks trigger the Render deploy hook and publish the prebuilt Vercel frontend. Render completes its deployment asynchronously. Verify its final deployment status and test a crew socket connection from the frontend.
-5. Sign in as admin to create real project accounts and sample facilities, or run the seed script once in the Render service shell after setting a separate DEMO_PASSWORD. The seed data is intended for demos.
-
-This is a prototype for demonstrating dispatch software. Operational use in an emergency service would require validated routing and dispatch policies, failover, audit controls and operational testing.
