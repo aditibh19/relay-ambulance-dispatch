@@ -1,0 +1,50 @@
+name: Check and deploy
+on: [push, pull_request, workflow_dispatch]
+permissions: { contents: read }
+concurrency:
+  group: relay-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      redis:
+        image: redis:7.2-alpine
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 3s --health-timeout 2s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: docker compose build
+        env:
+          {
+            JWT_SECRET: ci-only-placeholder,
+            ADMIN_PASSWORD: ci-only-placeholder,
+          }
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.ENABLE_DEPLOY == 'true'
+    needs: check
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Trigger checked revision on Render
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: curl --fail --silent --show-error --output /dev/null --get --data-urlencode "ref=$GITHUB_SHA" "$RENDER_DEPLOY_HOOK"
+      - name: Publish checked revision to Vercel
+        uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Build and deploy frontend
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          npx --yes vercel@48 pull --yes --environment=production --token="$VERCEL_TOKEN"
+          npx --yes vercel@48 build --prod --token="$VERCEL_TOKEN"
+          npx --yes vercel@48 deploy --prebuilt --prod --token="$VERCEL_TOKEN"

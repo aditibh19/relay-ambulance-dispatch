@@ -1,0 +1,9 @@
+{
+  "units": 10000,
+  "samples": 1000,
+  "measure": "client round trip, nearest eligible unit, 50 km",
+  "p50_ms": 1.1548239999999623,
+  "p95_ms": 1.9060670000000073,
+  "p99_ms": 3.3448380000000384,
+  "max_ms": 7.197047000000111
+}

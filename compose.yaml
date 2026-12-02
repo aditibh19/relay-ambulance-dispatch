@@ -1,0 +1,26 @@
+services:
+  redis:
+    image: redis:7.2-alpine
+    command: ["redis-server","--appendonly","yes","--maxmemory-policy","noeviction"]
+    volumes: [dispatch-data:/data]
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+  api:
+    build: {context: ., target: api}
+    environment:
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+      WEB_ORIGIN: http://localhost:8080
+    depends_on:
+      redis: {condition: service_healthy}
+  web:
+    build: {context: ., target: web}
+    ports: ["127.0.0.1:8080:80"]
+    depends_on: [api]
+volumes:
+  dispatch-data:
